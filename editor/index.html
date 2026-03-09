@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛠️ Roblox Studio Clone - Editor de Juegos</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* LAYOUT */
+        .editor-container {
+            display: grid;
+            grid-template-rows: 40px 1fr;
+            grid-template-columns: 250px 1fr 300px;
+            height: 100vh;
+        }
+
+        /* TOP BAR */
+        .top-bar {
+            grid-column: 1 / -1;
+            background: #0f0f1a;
+            border-bottom: 1px solid #333;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 15px;
+        }
+
+        .top-bar-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #48dbfb;
+        }
+
+        .menu-bar {
+            display: flex;
+            gap: 5px;
+        }
+
+        .menu-item {
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+        }
+
+        .menu-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .top-bar-right {
+            display: flex;
+            gap: 10px;
+        }
+
+        .top-btn {
+            padding: 5px 15px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .top-btn.primary {
+            background: #48dbfb;
+            color: #000;
+        }
+
+        .top-btn.secondary {
+            background: #333;
+            color: #fff;
+        }
+
+        .top-btn:hover {
+            transform: scale(1.05);
+        }
+
+        /* LEFT SIDEBAR - HIERARCHY */
+        .left-sidebar {
+            background: #0f0f1a;
+            border-right: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 10px 15px;
+            background: #1a1a2e;
+            font-weight: bold;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .hierarchy-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .hierarchy-item {
+            padding: 8px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85rem;
+            margin-bottom: 2px;
+        }
+
+        .hierarchy-item:hover {
+            background: rgba(255,255,255,0.05);
+        }
+
+        .hierarchy-item.selected {
+            background: rgba(72, 219, 251, 0.2);
+            border-left: 2px solid #48dbfb;
+        }
+
+        .hierarchy-icon {
+            font-size: 1rem;
+        }
+
+        .hierarchy-children {
+            margin-left: 20px;
+        }
+
+        /* TOOLBAR */
+        .toolbar {
+            background: #1a1a2e;
+            border-bottom: 1px solid #333;
+            padding: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            width: 35px;
+            height: 35px;
+            border: 1px solid #333;
+            background: #0f0f1a;
+            border-radius: 5px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            transition: all 0.2s;
+        }
+
+        .tool-btn:hover {
+            background: #333;
+        }
+
+        .tool-btn.active {
+            background: #48dbfb;
+            border-color: #48dbfb;
+            color: #000;
+        }
+
+        .tool-separator {
+            width: 1px;
+            height: 35px;
+            background: #333;
+            margin: 0 5px;
+        }
+
+        /* VIEWPORT */
+        .viewport {
+            background: #0a0a15;
+            position: relative;
+        }
+
+        #editorCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .viewport-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .viewport-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        /* RIGHT SIDEBAR - INSPECTOR */
+        .right-sidebar {
+            background: #0f0f1a;
+            border-left: 1px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .inspector-section {
+            border-bottom: 1px solid #333;
+        }
+
+        .inspector-header {
+            padding: 10px 15px;
+            background: #1a1a2e;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .inspector-header:hover {
+            background: #222;
+        }
+
+        .inspector-content {
+            padding: 10px 15px;
+        }
+
+        .property-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .property-label {
+            flex: 1;
+            font-size: 0.8rem;
+            color: #888;
+        }
+
+        .property-input {
+            flex: 2;
+            background: #1a1a2e;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 5px 10px;
+            color: #fff;
+            font-size: 0.85rem;
+        }
+
+        .property-input:focus {
+            outline: none;
+            border-color: #48dbfb;
+        }
+
+        .property-vector {
+            display: flex;
+            gap: 5px;
+        }
+
+        .property-vector input {
+            width: 60px;
+            text-align: center;
+        }
+
+        .vector-label {
+            font-size: 0.7rem;
+            color: #888;
+            width: 15px;
+        }
+
+        .color-picker {
+            width: 100%;
+            height: 30px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        /* OBJECT LIST */
+        .object-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 10px;
+        }
+
+        .object-btn {
+            aspect-ratio: 1;
+            background: #1a1a2e;
+            border: 2px solid #333;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: all 0.2s;
+        }
+
+        .object-btn:hover {
+            border-color: #48dbfb;
+            background: rgba(72, 219, 251, 0.1);
+            transform: scale(1.05);
+        }
+
+        .object-btn-icon {
+            font-size: 1.5rem;
+        }
+
+        .object-btn-label {
+            font-size: 0.7rem;
+            color: #888;
+        }
+
+        /* SCRIPT EDITOR */
+        .script-editor {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            z-index: 1000;
+        }
+
+        .script-editor.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .script-toolbar {
+            background: #0f0f1a;
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+        }
+
+        .script-title {
+            font-weight: bold;
+        }
+
+        #scriptCode {
+            flex: 1;
+            background: #0a0a15;
+            color: #48dbfb;
+            font-family: 'Fira Code', 'Courier New', monospace;
+            font-size: 14px;
+            padding: 20px;
+            border: none;
+            resize: none;
+            line-height: 1.5;
+        }
+
+        .script-code:focus {
+            outline: none;
+        }
+
+        /* SAVE MODAL */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a2e;
+            border: 2px solid #48dbfb;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            background: #0f0f1a;
+            border: 1px solid #333;
+            border-radius: 5px;
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #48dbfb;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .modal-btn.primary {
+            background: #48dbfb;
+            color: #000;
+        }
+
+        .modal-btn.secondary {
+            background: #333;
+            color: #fff;
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            padding: 10px 20px;
+            border-radius: 5px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .toast.success {
+            background: #27ae60;
+        }
+
+        .toast.error {
+            background: #e74c3c;
+        }
+    </style>
+</head>
+<body>
+    <div class="editor-container">
+        <!-- TOP BAR -->
+        <div class="top-bar">
+            <div class="top-bar-left">
+                <div class="logo">🛠️ Roblox Studio Clone</div>
+                <div class="menu-bar">
+                    <div class="menu-item">File</div>
+                    <div class="menu-item">Edit</div>
+                    <div class="menu-item">View</div>
+                    <div class="menu-item">Insert</div>
+                    <div class="menu-item">Test</div>
+                    <div class="menu-item">Help</div>
+                </div>
+            </div>
+            <div class="top-bar-right">
+                <button class="top-btn secondary" onclick="testGame()">▶️ Test</button>
+                <button class="top-btn secondary" onclick="openPublishModal()">📤 Publicar</button>
+                <button class="top-btn primary" onclick="saveGame()">💾 Guardar</button>
+            </div>
+        </div>
+
+        <!-- LEFT SIDEBAR -->
+        <div class="left-sidebar">
+            <div class="sidebar-header">📂 Explorador</div>
+            <div class="hierarchy-list" id="hierarchyList">
+                <div class="hierarchy-item selected" data-id="root">
+                    <span class="hierarchy-icon">🌍</span>
+                    <span>Workspace</span>
+                </div>
+                <div class="hierarchy-children" id="workspaceChildren">
+                    <!-- Se llena dinámicamente -->
+                </div>
+            </div>
+
+            <div class="sidebar-header">📦 Insertar Objeto</div>
+            <div class="object-list">
+                <div class="object-btn" onclick="insertObject('part')">
+                    <span class="object-btn-icon">🟦</span>
+                    <span class="object-btn-label">Part</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('sphere')">
+                    <span class="object-btn-icon">🔴</span>
+                    <span class="object-btn-label">Sphere</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('cylinder')">
+                    <span class="object-btn-icon">🥫</span>
+                    <span class="object-btn-label">Cylinder</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('spawn')">
+                    <span class="object-btn-icon">📍</span>
+                    <span class="object-btn-label">Spawn</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('light')">
+                    <span class="object-btn-icon">💡</span>
+                    <span class="object-btn-label">Light</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('script')">
+                    <span class="object-btn-icon">📜</span>
+                    <span class="object-btn-label">Script</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('tree')">
+                    <span class="object-btn-icon">🌲</span>
+                    <span class="object-btn-label">Tree</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('house')">
+                    <span class="object-btn-icon">🏠</span>
+                    <span class="object-btn-label">House</span>
+                </div>
+                <div class="object-btn" onclick="insertObject('trigger')">
+                    <span class="object-btn-icon">⚡</span>
+                    <span class="object-btn-label">Trigger</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEWPORT -->
+        <div class="viewport">
+            <canvas id="editorCanvas"></canvas>
+            <div class="viewport-info">
+                <span id="fpsCounter">60 FPS</span> | 
+                <span id="objectCount">0 objetos</span> |
+                <span id="selectedInfo">Nada seleccionado</span>
+            </div>
+            <div class="viewport-controls">
+                <button class="tool-btn active" onclick="setTool('select')" title="Seleccionar (V)">✓</button>
+                <button class="tool-btn" onclick="setTool('move')" title="Mover (W)">↔️</button>
+                <button class="tool-btn" onclick="setTool('rotate')" title="Rotar (E)">🔄</button>
+                <button class="tool-btn" onclick="setTool('scale')" title="Escalar (R)">📐</button>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <div class="right-sidebar">
+            <div class="inspector-section">
+                <div class="inspector-header" onclick="toggleSection('properties')">
+                    <span>⚙️ Propiedades</span>
+                    <span>▼</span>
+                </div>
+                <div class="inspector-content" id="propertiesPanel">
+                    <p style="color: #666; font-size: 0.85rem;">Selecciona un objeto para ver sus propiedades</p>
+                </div>
+            </div>
+
+            <div class="inspector-section">
+                <div class="inspector-header" onclick="toggleSection('material')">
+                    <span>🎨 Material</span>
+                    <span>▼</span>
+                </div>
+                <div class="inspector-content" id="materialPanel">
+                    <div class="property-row">
+                        <span class="property-label">Color</span>
+                        <input type="color" class="color-picker" id="objectColor" value="#48dbfb" onchange="updateSelectedColor()">
+                    </div>
+                    <div class="property-row">
+                        <span class="property-label">Material</span>
+                        <select class="property-input" id="objectMaterial" onchange="updateSelectedMaterial()">
+                            <option value="standard">Standard</option>
+                            <option value="metallic">Metallic</option>
+                            <option value="glass">Glass</option>
+                            <option value="emissive">Emissive</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="inspector-section">
+                <div class="inspector-header" onclick="toggleSection('physics')">
+                    <span>⚡ Físicas</span>
+                    <span>▼</span>
+                </div>
+                <div class="inspector-content" id="physicsPanel">
+                    <div class="property-row">
+                        <span class="property-label">Masa</span>
+                        <input type="number" class="property-input" id="objectMass" value="1" step="0.1">
+                    </div>
+                    <div class="property-row">
+                        <span class="property-label">Anclado</span>
+                        <input type="checkbox" id="objectAnchored" onchange="updatePhysics()">
+                    </div>
+                    <div class="property-row">
+                        <span class="property-label">Gravedad</span>
+                        <input type="checkbox" id="objectGravity" checked onchange="updatePhysics()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="inspector-section">
+                <div class="inspector-header" onclick="toggleSection('scripts')">
+                    <span>📜 Scripts</span>
+                    <span>▼</span>
+                </div>
+                <div class="inspector-content" id="scriptsPanel">
+                    <button class="top-btn secondary" style="width: 100%;" onclick="openScriptEditor()">+ Nuevo Script</button>
+                    <div id="scriptsList" style="margin-top: 10px;">
+                        <!-- Se llena dinámicamente -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPT EDITOR MODAL -->
+    <div class="script-editor" id="scriptEditor">
+        <div class="script-toolbar">
+            <span class="script-title">📜 Script Editor</span>
+            <div>
+                <button class="top-btn secondary" onclick="closeScriptEditor()">Cancelar</button>
+                <button class="top-btn primary" onclick="saveScript()">Guardar</button>
+            </div>
+        </div>
+        <textarea id="scriptCode" placeholder="-- Escribe tu script en Lua
+function onStart()
+    print('Hola mundo!')
+end
+
+function onUpdate(deltaTime)
+    -- Lógica del juego
+end
+
+function onPlayerJoin(player)
+    print('Jugador unido:', player.name)
+end
+
+function onTouch(other)
+    if other.isPlayer then
+        print('Tocado por jugador')
+    end
+end"></textarea>
+    </div>
+
+    <!-- PUBLISH MODAL -->
+    <div class="modal" id="publishModal">
+        <div class="modal-content">
+            <div class="modal-title">📤 Publicar Juego</div>
+            <div class="form-group">
+                <label>Nombre del juego</label>
+                <input type="text" id="publishName" placeholder="Mi juego increíble">
+            </div>
+            <div class="form-group">
+                <label>Descripción</label>
+                <textarea id="publishDesc" rows="3" placeholder="Descripción de tu juego..."></textarea>
+            </div>
+            <div class="form-group">
+                <label>Categoría</label>
+                <select id="publishCategory" class="property-input">
+                    <option value="adventure">🗺️ Aventura</option>
+                    <option value="horror">👹 Terror</option>
+                    <option value="racing">🏎️ Carreras</option>
+                    <option value="obby">🏃 Obby</option>
+                    <option value="tycoon">🏗️ Tycoon</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label> Jugadores máx.</label>
+                <input type="number" id="publishMaxPlayers" value="20" min="2" max="100">
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn secondary" onclick="closePublishModal()">Cancelar</button>
+                <button class="modal-btn primary" onclick="publishGame()">Publicar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
+
+    <!-- Editor Script -->
+    <script src="editor-script.js"></script>
+</body>
+</html>

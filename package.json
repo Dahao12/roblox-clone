@@ -1,22 +1,57 @@
 {
   "name": "roblox-clone",
   "version": "1.0.0",
-  "description": "Plataforma tipo Roblox - Editor 3D + Juegos Multijugador",
+  "description": "Clone de Roblox con todas las funcionalidades",
+  "private": true,
   "scripts": {
-    "dev": "concurrently \"npm run server\" \"npm run client\"",
-    "server": "cd server && node server.js",
-    "client": "cd client && npx http-server -p 3000 -c-1",
-    "build": "echo 'Static site - no build needed'"
+    "start": "node gateway/server.js",
+    "dev": "concurrently \"npm run dev:gateway\" \"npm run dev:game-server\" \"npm run dev:services\"",
+    "dev:gateway": "nodemon gateway/server.js",
+    "dev:game-server": "nodemon game-server/server.js",
+    "dev:services": "concurrently \"npm run dev:user\" \"npm run dev:game\" \"npm run dev:economy\" \"npm run dev:chat\"",
+    "dev:user": "nodemon services/user-service/server.js",
+    "dev:game": "nodemon services/game-service/server.js",
+    "dev:economy": "nodemon services/economy-service/server.js",
+    "dev:chat": "nodemon services/chat-service/server.js",
+    "dev:client": "cd client && npx http-server -p 8080 --cors",
+    "dev:editor": "cd editor && npx http-server -p 8081 --cors",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:build": "docker-compose build",
+    "docker:logs": "docker-compose logs -f",
+    "install:all": "npm install && cd client && npm install && cd ../editor && npm install",
+    "seed": "node scripts/seed.js"
   },
   "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "concurrently": "^8.2.2",
+    "cors": "^2.8.5",
     "express": "^4.18.2",
-    "socket.io": "^4.6.1",
-    "mongoose": "^7.0.0",
-    "bcrypt": "^5.1.0",
-    "jsonwebtoken": "^9.0.0",
-    "uuid": "^9.0.0"
+    "express-rate-limit": "^7.1.5",
+    "helmet": "^7.1.0",
+    "http-proxy-middleware": "^2.0.6",
+    "ioredis": "^5.3.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.1.1",
+    "mysql2": "^3.9.1",
+    "nodemon": "^3.0.3",
+    "socket.io": "^4.7.4",
+    "uuid": "^9.0.1"
   },
   "devDependencies": {
-    "concurrently": "^8.0.0"
-  }
+    "http-server": "^14.1.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "roblox",
+    "game-engine",
+    "multiplayer",
+    "3d",
+    "threejs",
+    "websocket"
+  ],
+  "author": "",
+  "license": "MIT"
 }

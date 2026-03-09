@@ -1,0 +1,330 @@
+version: '3.8'
+
+services:
+  # ========================================
+  # INFRASTRUCTURE
+  # ========================================
+  
+  # MongoDB - Main database
+  mongodb:
+    image: mongo:7
+    container_name: roblox-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: admin123
+      MONGO_INITDB_DATABASE: roblox-clone
+    volumes:
+      - mongodb_data:/data/db
+      - ./database/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - roblox-network
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis - Cache & Session
+  redis:
+    image: redis:7-alpine
+    container_name: roblox-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # MySQL - Analytics & Transactions
+  mysql:
+    image: mysql:8
+    container_name: roblox-mysql
+    restart: unless-stopped
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+      MYSQL_DATABASE: roblox_analytics
+      MYSQL_USER: roblox
+      MYSQL_PASSWORD: roblox123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/mysql-schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ========================================
+  # MICROSERVICES
+  # ========================================
+
+  # Gateway API
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    container_name: roblox-gateway
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GATEWAY_PORT=3000
+      - JWT_SECRET=roblox-clone-secret-2024
+      - REDIS_URL=redis://redis:6379
+      - USER_SERVICE_URL=http://user-service:3001
+      - GAME_SERVICE_URL=http://game-service:3002
+      - ECONOMY_SERVICE_URL=http://economy-service:3003
+      - CHAT_SERVICE_URL=http://chat-service:3004
+      - GAME_SERVER_URL=http://game-server:4000
+    depends_on:
+      - redis
+      - user-service
+      - game-service
+      - economy-service
+      - chat-service
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # User Service
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: user-service
+    container_name: roblox-user-service
+    restart: unless-stopped
+    ports:
+      - "3001:3001"
+    environment:
+      - USER_SERVICE_PORT=3001
+      - JWT_SECRET=roblox-clone-secret-2024
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/roblox-clone?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Game Service
+  game-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: game-service
+    container_name: roblox-game-service
+    restart: unless-stopped
+    ports:
+      - "3002:3002"
+    environment:
+      - GAME_SERVICE_PORT=3002
+      - JWT_SECRET=roblox-clone-secret-2024
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/roblox-clone?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Economy Service
+  economy-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: economy-service
+    container_name: roblox-economy-service
+    restart: unless-stopped
+    ports:
+      - "3003:3003"
+    environment:
+      - ECONOMY_SERVICE_PORT=3003
+      - JWT_SECRET=roblox-clone-secret-2024
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/roblox-clone?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3003/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Chat Service
+  chat-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE: chat-service
+    container_name: roblox-chat-service
+    restart: unless-stopped
+    ports:
+      - "3004:3004"
+    environment:
+      - CHAT_SERVICE_PORT=3004
+      - JWT_SECRET=roblox-clone-secret-2024
+      - MONGODB_URI=mongodb://admin:admin123@mongodb:27017/roblox-clone?authSource=admin
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - roblox-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Game Server (WebSocket)
+  game-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.game-server
+    container_name: roblox-game-server
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - GAME_SERVER_PORT=4000
+      - JWT_SECRET=roblox-clone-secret-2024
+    depends_on:
+      - gateway
+    networks:
+      - roblox-network
+    deploy:
+      replicas: 1
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ========================================
+  # WEB CLIENTS
+  # ========================================
+
+  # Game Client (static)
+  client:
+    image: nginx:alpine
+    container_name: roblox-client
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    volumes:
+      - ./client:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - gateway
+      - game-server
+    networks:
+      - roblox-network
+
+  # Editor (static)
+  editor:
+    image: nginx:alpine
+    container_name: roblox-editor
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    volumes:
+      - ./editor:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - gateway
+      - game-service
+    networks:
+      - roblox-network
+
+  # ========================================
+  # MONITORING (Optional)
+  # ========================================
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:v2.48.1
+    container_name: roblox-prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - roblox-network
+    profiles:
+      - monitoring
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: roblox-grafana
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin123
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+    networks:
+      - roblox-network
+    profiles:
+      - monitoring
+
+networks:
+  roblox-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+  redis_data:
+  mysql_data:
+  prometheus_data:
+  grafana_data:
