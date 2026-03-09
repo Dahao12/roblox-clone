@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎮 Roblox Clone - Crea y Juega</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #1a1a2e;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* PÁGINAS */
+        .page {
+            position: fixed;
+            inset: 0;
+            display: none;
+            overflow-y: auto;
+        }
+        .page.active { display: block; }
+
+        /* HEADER */
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0,0,0,0.2);
+            padding: 8px 15px;
+            border-radius: 25px;
+        }
+
+        .user-avatar {
+            font-size: 1.5rem;
+        }
+
+        .user-coins {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #feca57;
+        }
+
+        /* HOME PAGE */
+        #homePage {
+            background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
+            padding-bottom: 50px;
+        }
+
+        .hero {
+            text-align: center;
+            padding: 60px 20px;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+        }
+
+        .hero h1 {
+            font-size: clamp(2rem, 6vw, 4rem);
+            background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 20px;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            color: #fff;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #667eea;
+            color: #fff;
+            padding: 15px 40px;
+            font-size: 1.1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(102, 126, 234, 0.2);
+        }
+
+        /* CATEGORÍAS */
+        .categories {
+            display: flex;
+            gap: 10px;
+            padding: 20px 30px;
+            overflow-x: auto;
+            position: sticky;
+            top: 60px;
+            background: #1a1a2e;
+            z-index: 50;
+        }
+
+        .cat-btn {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #333;
+            color: #fff;
+            padding: 10px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        .cat-btn:hover, .cat-btn.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border-color: #667eea;
+        }
+
+        /* GRID DE JUEGOS */
+        .games-section {
+            padding: 0 30px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            margin: 30px 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .game-card {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #333;
+            border-radius: 15px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            border-color: #667eea;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .game-thumb {
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            position: relative;
+        }
+
+        .game-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #ff6b6b;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 0.7rem;
+        }
+
+        .game-info {
+            padding: 15px;
+        }
+
+        .game-title {
+            font-size: 1.1rem;
+            margin-bottom: 5px;
+        }
+
+        .game-creator {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #48dbfb;
+        }
+
+        /* AUTH PAGES */
+        #loginPage, #registerPage {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .auth-box {
+            background: rgba(255,255,255,0.05);
+            border: 2px solid #333;
+            border-radius: 20px;
+            padding: 40px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .auth-box h2 {
+            margin-bottom: 30px;
+            font-size: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #888;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 15px;
+            background: rgba(0,0,0,0.3);
+            border: 2px solid #444;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .auth-box .btn-primary {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .auth-link {
+            margin-top: 20px;
+            color: #888;
+        }
+
+        .auth-link a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        /* EDITOR PAGE */
+        #editorPage {
+            display: flex;
+            height: 100vh;
+        }
+
+        .editor-sidebar {
+            width: 280px;
+            background: #0f0f1a;
+            border-right: 2px solid #333;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-header {
+            padding: 15px;
+            border-bottom: 2px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .sidebar-section {
+            padding: 15px;
+            border-bottom: 2px solid #333;
+        }
+
+        .sidebar-title {
+            font-size: 0.9rem;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .objects-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .object-btn {
+            aspect-ratio: 1;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #444;
+            border-radius: 10px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .object-btn:hover {
+            background: rgba(102, 126, 234, 0.3);
+            border-color: #667eea;
+            transform: scale(1.1);
+        }
+
+        .editor-tools {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .tool-btn {
+            flex: 1;
+            min-width: 60px;
+            padding: 10px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #444;
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tool-btn:hover, .tool-btn.active {
+            background: #667eea;
+            border-color: #667eea;
+        }
+
+        .properties-panel {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+        }
+
+        .prop-item {
+            margin-bottom: 15px;
+        }
+
+        .prop-item label {
+            display: block;
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .prop-item input {
+            width: 100%;
+            padding: 8px 12px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            border-radius: 5px;
+            color: #fff;
+        }
+
+        .save-btn {
+            background: linear-gradient(45deg, #48dbfb, #0abde3);
+            border: none;
+            color: #fff;
+            padding: 15px;
+            width: 100%;
+            font-size: 1.1rem;
+            cursor: pointer;
+            margin-top: auto;
+        }
+
+        .save-btn:hover {
+            filter: brightness(1.1);
+        }
+
+        .editor-canvas {
+            flex: 1;
+            position: relative;
+        }
+
+        #editorCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .editor-toolbar {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            border-radius: 10px;
+            display: flex;
+            gap: 10px;
+            z-index: 100;
+        }
+
+        /* GAME PAGE */
+        #gamePage {
+            position: relative;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .game-hud {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+        }
+
+        .hud-panel {
+            background: rgba(0,0,0,0.8);
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .hud-players {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            padding: 15px;
+            border-radius: 10px;
+            min-width: 150px;
+            z-index: 100;
+        }
+
+        .player-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 5px 0;
+        }
+
+        .player-item.host {
+            color: #feca57;
+        }
+
+        .game-chat {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            width: 300px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 10px;
+            z-index: 100;
+        }
+
+        .chat-messages {
+            height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+        }
+
+        .chat-msg {
+            margin: 5px 0;
+            font-size: 0.9rem;
+        }
+
+        .chat-msg strong {
+            color: #48dbfb;
+        }
+
+        .chat-input {
+            display: flex;
+            padding: 10px;
+            border-top: 1px solid #333;
+        }
+
+        .chat-input input {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            padding: 8px 12px;
+            border-radius: 20px;
+            color: #fff;
+        }
+
+        .chat-input button {
+            background: #667eea;
+            border: none;
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 20px;
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        .mobile-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            z-index: 100;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-controls { display: flex; flex-direction: column; gap: 10px; }
+            .game-chat { width: 200px; }
+        }
+
+        .joystick {
+            width: 100px;
+            height: 100px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            position: relative;
+        }
+
+        .joystick-knob {
+            width: 40px;
+            height: 40px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal.active { display: flex; }
+
+        .modal-content {
+            background: #1a1a2e;
+            border: 2px solid #667eea;
+            border-radius: 20px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions .btn-primary {
+            flex: 1;
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            padding: 15px 30px;
+            border-radius: 10px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .toast.show { opacity: 1; }
+
+        .toast.success { background: #27ae60; }
+        .toast.error { background: #e74c3c; }
+    </style>
+</head>
+<body>
+    <!-- HEADER -->
+    <header class="header" id="mainHeader" style="display: none;">
+        <div class="logo" onclick="showPage('home')">🎮 Roblox Clone</div>
+        <nav class="nav">
+            <button class="nav-btn" onclick="showPage('home')">🏠 Inicio</button>
+            <button class="nav-btn" onclick="showPage('editor')">🛠️ Crear</button>
+            <button class="nav-btn" onclick="showPage('browse')">🔍 Explorar</button>
+        </nav>
+        <div class="user-info" id="userInfo">
+            <span class="user-avatar" id="userAvatar">🧑</span>
+            <span id="userName">Invitado</span>
+            <span class="user-coins">⭐ <span id="userCoins">0</span></span>
+        </div>
+    </header>
+
+    <!-- LOGIN PAGE -->
+    <div id="loginPage" class="page active">
+        <div class="auth-box">
+            <h2>🔐 Iniciar Sesión</h2>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Usuario</label>
+                    <input type="text" id="loginUsername" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="loginPassword" required>
+                </div>
+                <button type="submit" class="btn-primary">Entrar</button>
+            </form>
+            <p class="auth-link">¿No tienes cuenta? <a href="#" onclick="showPage('register')">Regístrate</a></p>
+        </div>
+    </div>
+
+    <!-- REGISTER PAGE -->
+    <div id="registerPage" class="page">
+        <div class="auth-box">
+            <h2>📝 Crear Cuenta</h2>
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Usuario</label>
+                    <input type="text" id="regUsername" required minlength="3">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña</label>
+                    <input type="password" id="regPassword" required minlength="4">
+                </div>
+                <button type="submit" class="btn-primary">Crear Cuenta</button>
+            </form>
+            <p class="auth-link">¿Ya tienes cuenta? <a href="#" onclick="showPage('login')">Inicia Sesión</a></p>
+        </div>
+    </div>
+
+    <!-- HOME PAGE -->
+    <div id="homePage" class="page">
+        <div class="hero">
+            <h1>🎮 Roblox Clone</h1>
+            <p>Crea juegos, juega con amigos, explora mundos infinitos</p>
+            <div class="hero-buttons">
+                <button class="btn-primary" onclick="showPage('editor')">🛠️ Crear Juego</button>
+                <button class="btn-secondary" onclick="showPage('browse')">🔍 Explorar Juegos</button>
+            </div>
+        </div>
+
+        <div class="categories">
+            <button class="cat-btn active" onclick="filterGames('all')">🌟 Todos</button>
+            <button class="cat-btn" onclick="filterGames('adventure')">🗺️ Aventura</button>
+            <button class="cat-btn" onclick="filterGames('horror')">👹 Terror</button>
+            <button class="cat-btn" onclick="filterGames('racing')">🏎️ Carreras</button>
+            <button class="cat-btn" onclick="filterGames('obby')">🏃 Obby</button>
+            <button class="cat-btn" onclick="filterGames('tycoon')">🏗️ Tycoon</button>
+        </div>
+
+        <section class="games-section">
+            <h2 class="section-title">🔥 Juegos Populares</h2>
+            <div class="games-grid" id="gamesGrid">
+                <!-- Se llena con JS -->
+            </div>
+        </section>
+    </div>
+
+    <!-- BROWSE PAGE -->
+    <div id="browsePage" class="page">
+        <div style="padding: 80px 30px 30px;">
+            <h2 style="margin-bottom: 20px;">🔍 Explorar Juegos</h2>
+            <div class="games-grid" id="browseGrid">
+                <!-- Se llena con JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- CREATE GAME MODAL -->
+    <div id="createModal" class="modal">
+        <div class="modal-content">
+            <h2>🛠️ Crear Nuevo Juego</h2>
+            <div class="form-group">
+                <label>Nombre del juego</label>
+                <input type="text" id="newGameName" placeholder="Mi juego increíble">
+            </div>
+            <div class="form-group">
+                <label>Descripción</label>
+                <input type="text" id="newGameDesc" placeholder="Una aventura épica...">
+            </div>
+            <div class="form-group">
+                <label>Categoría</label>
+                <select id="newGameCat" style="width: 100%; padding: 10px; background: #333; border: 1px solid #444; color: #fff; border-radius: 5px;">
+                    <option value="adventure">🗺️ Aventura</option>
+                    <option value="horror">👹 Terror</option>
+                    <option value="racing">🏎️ Carreras</option>
+                    <option value="obby">🏃 Obby</option>
+                    <option value="tycoon">🏗️ Tycoon</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn-primary" onclick="createNewGame()">Crear y Editar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- EDITOR PAGE -->
+    <div id="editorPage" class="page">
+        <div class="editor-sidebar">
+            <div class="sidebar-header">
+                <h3>🛠️ Editor</h3>
+                <button onclick="showPage('home')" style="background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer;">×</button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">OBJETOS</div>
+                <div class="objects-grid">
+                    <button class="object-btn" onclick="addObject('cube')" title="Cubo">🟦</button>
+                    <button class="object-btn" onclick="addObject('sphere')" title="Esfera">🔴</button>
+                    <button class="object-btn" onclick="addObject('cylinder')" title="Cilindro">🥫</button>
+                    <button class="object-btn" onclick="addObject('cone')" title="Cono">🔺</button>
+                    <button class="object-btn" onclick="addObject('plane')" title="Plano">⬜</button>
+                    <button class="object-btn" onclick="addObject('tree')" title="Árbol">🌲</button>
+                    <button class="object-btn" onclick="addObject('house')" title="Casa">🏠</button>
+                    <button class="object-btn" onclick="addObject('spawn')" title="Spawn">📍</button>
+                    <button class="object-btn" onclick="addObject('light')" title="Luz">💡</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">HERRAMIENTAS</div>
+                <div class="editor-tools">
+                    <button class="tool-btn active" onclick="setTool('move')" id="tool-move">↔️</button>
+                    <button class="tool-btn" onclick="setTool('rotate')" id="tool-rotate">🔄</button>
+                    <button class="tool-btn" onclick="setTool('scale')" id="tool-scale">📐</button>
+                    <button class="tool-btn" onclick="deleteSelected()" style="background: #e74c3c;">🗑️</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section properties-panel">
+                <div class="sidebar-title">PROPIEDADES</div>
+                <div id="propertiesPanel">
+                    <p style="color: #666;">Selecciona un objeto para editar sus propiedades</p>
+                </div>
+            </div>
+
+            <button class="save-btn" onclick="saveGame()">💾 Guardar Juego</button>
+        </div>
+
+        <div class="editor-canvas">
+            <div class="editor-toolbar">
+                <button class="tool-btn" onclick="editorUndo()">↩️ Deshacer</button>
+                <button class="tool-btn" onclick="toggleGrid()">📐 Grilla</button>
+                <button class="tool-btn" onclick="toggleSnap()">🧲 Snap</button>
+                <button class="tool-btn" onclick="testGame()">▶️ Probar</button>
+            </div>
+            <canvas id="editorCanvas"></canvas>
+        </div>
+    </div>
+
+    <!-- GAME PAGE -->
+    <div id="gamePage" class="page">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="game-hud">
+            <div class="hud-panel">
+                <div>❤️ <span id="gameHealth">100</span></div>
+                <div>⭐ <span id="gameScore">0</span></div>
+            </div>
+        </div>
+
+        <div class="hud-players">
+            <div style="font-weight: bold; margin-bottom: 10px;">👥 Jugadores</div>
+            <div id="playersList">
+                <!-- Se llena con JS -->
+            </div>
+        </div>
+
+        <div class="game-chat">
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input">
+                <input type="text" id="chatInput" placeholder="Escribe un mensaje..." onkeypress="if(event.key==='Enter')sendChat()">
+                <button onclick="sendChat()">Enviar</button>
+            </div>
+        </div>
+
+        <div class="mobile-controls">
+            <div class="joystick" id="joystick">
+                <div class="joystick-knob" id="joystickKnob"></div>
+            </div>
+        </div>
+
+        <button onclick="leaveGame()" style="position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #e74c3c; border: none; color: #fff; padding: 10px 20px; border-radius: 20px; cursor: pointer; z-index: 100;">🚪 Salir</button>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- APP -->
+    <script src="app.js"></script>
+</body>
+</html>

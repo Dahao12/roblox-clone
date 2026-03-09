@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Roblox Clone - Carga el servidor primero</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+        .logo {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(45deg, #48dbfb, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 30px;
+        }
+        .steps {
+            background: rgba(255,255,255,0.1);
+            padding: 30px;
+            border-radius: 20px;
+            max-width: 600px;
+            text-align: left;
+        }
+        .step {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            border-left: 4px solid #48dbfb;
+        }
+        .step h3 {
+            color: #48dbfb;
+            margin-bottom: 10px;
+        }
+        code {
+            background: #0f0f1a;
+            padding: 10px 15px;
+            border-radius: 5px;
+            display: block;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+            color: #48dbfb;
+        }
+        .btn {
+            display: inline-block;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: #fff;
+            padding: 15px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: bold;
+            margin-top: 20px;
+            transition: transform 0.3s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+        }
+        .note {
+            color: #888;
+            margin-top: 30px;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="logo">🎮</div>
+    <h1>Roblox Clone</h1>
+    
+    <div class="steps">
+        <h2>🚀 Cómo Iniciar</h2>
+        
+        <div class="step">
+            <h3>Opción 1: Modo Simple (Solo Frontend)</h3>
+            <p>Sin multijugador, pero funciona offline:</p>
+            <code>cd client && npx http-server -p 3000</code>
+            <a href="http://localhost:3000" class="btn" target="_blank">Abrir Cliente</a>
+        </div>
+        
+        <div class="step">
+            <h3>Opción 2: Modo Completo (Con Backend)</h3>
+            <p>Con multijugador y persistencia:</p>
+            <code># Terminal 1: Servidor
+cd server && node server.js
+
+# Terminal 2: Cliente  
+cd client && npx http-server -p 3000</code>
+        </div>
+        
+        <div class="step">
+            <h3>Opción 3: Todo en uno</h3>
+            <code>npm run dev</code>
+        </div>
+    </div>
+    
+    <p class="note">
+        💡 El modo offline guarda los datos en localStorage.<br>
+        El modo completo requiere MongoDB para persistencia real.
+    </p>
+    
+    <script>
+        // Intentar conectar al servidor
+        fetch('http://localhost:3001/api/games')
+            .then(res => res.json())
+            .then(games => {
+                console.log('✅ Servidor conectado');
+                document.body.innerHTML = `
+                    <div class="logo">🎮</div>
+                    <h1>Roblox Clone</h1>
+                    <p style="margin-bottom: 20px;">✅ Servidor conectado</p>
+                    <a href="http://localhost:3000" class="btn">🚀 Entrar al Juego</a>
+                `;
+            })
+            .catch(err => {
+                console.log('⚠️ Servidor no disponible - modo offline');
+            });
+    </script>
+</body>
+</html>
